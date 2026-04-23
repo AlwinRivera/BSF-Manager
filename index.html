@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSF Farm Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --soil: #2C1A0E;
+  --bark: #4A2E18;
+  --moss: #3D5A2A;
+  --moss-light: #5C8A3E;
+  --leaf: #8AB866;
+  --sage: #B5C9A1;
+  --cream: #F5F0E8;
+  --parchment: #EDE7D9;
+  --sand: #D4C4A8;
+  --amber: #C8852A;
+  --amber-light: #E8A94A;
+  --red: #A83228;
+  --sky: #4A7FA5;
+  --white: #FDFAF5;
+  --text: #1E1208;
+  --text-mid: #4A3520;
+  --text-muted: #7A6550;
+  --border: rgba(74,46,24,0.15);
+  --border-strong: rgba(74,46,24,0.3);
+  --card-bg: #FDFAF5;
+  --page-bg: #F0EAD8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Instrument Sans', sans-serif;
+  background: var(--page-bg);
+  color: var(--text);
+  min-height: 100vh;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(139,184,102,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 100%, rgba(200,133,42,0.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* TYPOGRAPHY */
+.serif { font-family: 'DM Serif Display', serif; }
+.mono { font-family: 'DM Mono', monospace; }
+
+h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--soil); font-weight: 400; line-height: 1.1; }
+h2 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--soil); font-weight: 400; }
+h3 { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+
+/* LAYOUT */
+.app-shell { position: relative; z-index: 1; display: flex; height: 100vh; overflow: hidden; }
+
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--soil);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  padding: 1.5rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.sidebar-logo .logo-mark {
+  width: 36px; height: 36px;
+  background: var(--moss);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-logo h1 {
+  font-size: 1.1rem;
+  color: var(--cream);
+  line-height: 1.2;
+}
+
+.sidebar-logo p {
+  font-size: 0.7rem;
+  color: rgba(245,240,232,0.45);
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+}
+
+.sidebar-section {
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.sidebar-section h3 {
+  color: rgba(245,240,232,0.4);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.batch-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-bottom: 2px;
+  text-decoration: none;
+}
+
+.batch-item:hover { background: rgba(255,255,255,0.07); }
+.batch-item.active { background: rgba(255,255,255,0.12); }
+
+.batch-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.batch-item-name {
+  font-size: 0.82rem;
+  color: var(--cream);
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-item-day {
+  font-size: 0.7rem;
+  color: rgba(245,240,232,0.4);
+  font-family: 'DM Mono', monospace;
+}
+
+.sidebar-add-btn {
+  margin: 0.5rem 1.25rem 1rem;
+  padding: 8px;
+  border: 1px dashed rgba(255,255,255,0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(245,240,232,0.5);
+  font-size: 0.78rem;
+  font-family: 'Instrument Sans', sans-serif;
+  cursor: pointer;
+  width: calc(100% - 2.5rem);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sidebar-add-btn:hover {
+  border-color: rgba(255,255,255,0.4);
+  color: var(--cream);
+  background: rgba(255,255,255,0.05);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 0.68rem;
+  color: rgba(245,240,232,0.25);
+  line-height: 1.5;
+}
+
+/* MAIN CONTENT */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+.main-header {
+  padding: 1.5rem 2rem 1rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+  flex-wrap: wrap;
+}
+
+.main-content { padding: 1.5rem 2rem; flex: 1; }
+
+/* CARDS */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.card-sm {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+/* STATS ROW */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.stat-box {
+  background: var(--parchment);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+}
+
+.stat-box .s-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.stat-box .s-val {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.6rem;
+  color: var(--soil);
+  line-height: 1;
+}
+
+.stat-box .s-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* PHASE PILL */
+.phase-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* PROGRESS BAR */
+.prog-track {
+  height: 5px;
+  background: var(--sand);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.prog-fill {
+  height: 100%;
+  background: var(--moss);
+  border-radius: 3px;
+  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* TASKS */
+.task-list { display: flex; flex-direction: column; gap: 0; }
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  transition: opacity 0.2s;
+}
+
+.task-row:last-child { border-bottom: none; }
+
+.task-row.done .task-text { text-decoration: line-through; color: var(--text-muted); opacity: 0.6; }
+
+.task-check {
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--white);
+  position: relative;
+  transition: all 0.15s;
+}
+
+.task-check:checked {
+  background: var(--moss);
+  border-color: var(--moss);
+}
+
+.task-check:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px; top: 1px;
+  width: 6px; height: 9px;
+  border: 2px solid white;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg);
+}
+
+.task-tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.tag-warn { background: rgba(200,133,42,0.12); color: #7A4E10; }
+.tag-alert { background: rgba(168,50,40,0.1); color: #7A1E18; }
+.tag-info { background: rgba(74,127,165,0.1); color: #2A5070; }
+
+.task-text { font-size: 0.84rem; color: var(--text); line-height: 1.45; flex: 1; }
+
+/* ALERT BOXES */
+.alert-box {
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.alert-box.warn { background: rgba(200,133,42,0.1); border-left: 3px solid var(--amber); }
+.alert-box.danger { background: rgba(168,50,40,0.08); border-left: 3px solid var(--red); }
+.alert-box.tip { background: rgba(61,90,42,0.08); border-left: 3px solid var(--moss); }
+
+.alert-box p { font-size: 0.8rem; color: var(--text-mid); line-height: 1.5; }
+
+/* PHASE NAV */
+.phase-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.phase-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  font-size: 0.75rem;
+  font-family: 'Instrument Sans', sans-serif;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.phase-btn:hover { background: var(--parchment); color: var(--text); }
+.phase-btn.active { background: var(--moss); border-color: var(--moss); color: white; }
+
+/* DAY SELECTOR */
+.day-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.day-nav-row .day-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2.5rem;
+  color: var(--soil);
+  line-height: 1;
+  min-width: 60px;
+}
+
+.day-nav-row .day-info { flex: 1; }
+.day-nav-row .day-info .phase-name { font-size: 0.9rem; font-weight: 600; color: var(--moss); }
+.day-nav-row .day-info .day-date { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+.nav-btns { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+
+.nav-btn {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--white);
+  font-size: 0.78rem;
+  font-family: 'Instrument Sans', sans-serif;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.nav-btn:hover { background: var(--parchment); }
+.nav-btn.today-btn { background: var(--moss); color: white; border-color: var(--moss); }
+.nav-btn.today-btn:hover { background: var(--moss-light); }
+
+/* GRID LAYOUTS */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.three-col { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+
+/* WEIGHT LOG */
+.weight-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.weight-entry:last-child { border-bottom: none; }
+
+/* FORM ELEMENTS */
+input[type="text"], input[type="date"], input[type="number"], textarea, select {
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.84rem;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 7px 10px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--moss); }
+textarea { resize: vertical; min-height: 80px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.form-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
+
+/* BUTTONS */
+.btn {
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary { background: var(--moss); color: white; }
+.btn-primary:hover { background: var(--moss-light); }
+.btn-secondary { background: var(--parchment); color: var(--text); border: 1px solid var(--border-strong); }
+.btn-secondary:hover { background: var(--sand); }
+.btn-danger { background: rgba(168,50,40,0.1); color: var(--red); border: 1px solid rgba(168,50,40,0.2); }
+.btn-danger:hover { background: rgba(168,50,40,0.18); }
+.btn-full { width: 100%; justify-content: center; padding: 10px; }
+
+/* MODAL */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(28,16,8,0.55);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 1.75rem;
+  width: 420px;
+  max-width: 90vw;
+  box-shadow: 0 20px 60px rgba(28,16,8,0.25);
+}
+.modal h2 { margin-bottom: 1.25rem; font-size: 1.3rem; }
+
+/* TABS */
+.tab-row {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+  gap: 0;
+}
+.tab-btn {
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.tab-btn.active { color: var(--moss); border-bottom-color: var(--moss); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* EMPTY STATE */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  text-align: center;
+  gap: 12px;
+}
+.empty-icon { font-size: 3rem; opacity: 0.35; }
+.empty-state h2 { color: var(--text-mid); font-size: 1.2rem; }
+.empty-state p { color: var(--text-muted); font-size: 0.84rem; max-width: 280px; }
+
+/* FRASS LOG */
+.frass-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.frass-row:last-child { border-bottom: none; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sand); border-radius: 3px; }
+
+/* MOBILE */
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .main-header { padding: 1rem; }
+  .main-content { padding: 1rem; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .two-col { grid-template-columns: 1fr; }
+  .three-col { grid-template-columns: 1fr 1fr; }
+  .day-nav-row .day-num { font-size: 1.8rem; }
+}
+
+/* COLOR DOTS */
+.dot-green { background: #5C8A3E; }
+.dot-amber { background: #C8852A; }
+.dot-blue { background: #4A7FA5; }
+.dot-red { background: #A83228; }
+.dot-purple { background: #7A5EA0; }
+.dot-teal { background: #3A8A7A; }
+
+/* COMPLETION RING */
+.ring-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--sand); stroke-width: 3; }
+.ring-fg { fill: none; stroke: var(--moss); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.4s; }
+.ring-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--text-mid); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">🪲</div>
+      <h1 class="serif">BSF Farm<br>Manager</h1>
+      <p>Black Soldier Fly Tracker</p>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Active Batches</h3>
+      <div id="batch-list-nav"></div>
+    </div>
+
+    <button class="sidebar-add-btn" onclick="openNewBatchModal()">
+      <span>+</span> New batch
+    </button>
+
+    <div class="sidebar-footer">
+      BSF Farm Manager v1.0<br>
+      All data saved locally on your device.
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main" id="main-area">
+    <div id="empty-screen" class="empty-state" style="flex:1;display:flex">
+      <div class="empty-icon">🌱</div>
+      <h2>No batches yet</h2>
+      <p>Start your first BSF batch to begin tracking your production cycle day by day.</p>
+      <button class="btn btn-primary" style="margin-top:8px" onclick="openNewBatchModal()">+ Start first batch</button>
+    </div>
+    <div id="batch-screen" style="display:none;flex-direction:column;flex:1">
+      <!-- Rendered by JS -->
+    </div>
+  </main>
+</div>
+
+<!-- NEW BATCH MODAL -->
+<div class="modal-overlay" id="new-batch-modal">
+  <div class="modal">
+    <h2>New BSF Batch</h2>
+    <div class="form-row">
+      <div>
+        <div class="form-label">Batch name</div>
+        <input type="text" id="nb-name" placeholder="e.g. Batch 3 — May" />
+      </div>
+      <div>
+        <div class="form-label">Start date</div>
+        <input type="date" id="nb-date" />
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="form-label">Starting eggs (grams)</div>
+      <input type="number" id="nb-eggs" placeholder="e.g. 50" min="1" />
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="form-label">Color tag</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="color-picker">
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:0.78rem" class="color-opt" data-c="dot-green"><input type="radio" name="bcolor" value="dot-green" checked style="width:auto"> Green</label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:0.78rem" class="color-opt" data-c="dot-amber"><input type="radio" name="bcolor" value="dot-amber" style="width:auto"> Amber</label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:0.78rem" class="color-opt" data-c="dot-blue"><input type="radio" name="bcolor" value="dot-blue" style="width:auto"> Blue</label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:0.78rem" class="color-opt" data-c="dot-red"><input type="radio" name="bcolor" value="dot-red" style="width:auto"> Red</label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:0.78rem" class="color-opt" data-c="dot-teal"><input type="radio" name="bcolor" value="dot-teal" style="width:auto"> Teal</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:1rem">
+      <button class="btn btn-secondary" onclick="closeModal('new-batch-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createBatch()">Create batch</button>
+    </div>
+  </div>
+</div>
+
+<!-- WEIGHT LOG MODAL -->
+<div class="modal-overlay" id="weight-modal">
+  <div class="modal">
+    <h2>Log Weight</h2>
+    <div style="margin-bottom:10px">
+      <div class="form-label">Day</div>
+      <input type="number" id="wl-day" min="1" max="46" />
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-label">Sample weight (grams)</div>
+      <input type="number" id="wl-weight" placeholder="e.g. 450" min="0" />
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-label">Type</div>
+      <select id="wl-type">
+        <option value="larvae">Larvae sample</option>
+        <option value="prepupae">Pre-pupae</option>
+        <option value="pupae">Pupae</option>
+        <option value="eggs">Eggs collected</option>
+        <option value="frass">Frass harvested</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="form-label">Notes</div>
+      <input type="text" id="wl-note" placeholder="optional" />
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeModal('weight-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWeight()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const TOTAL_DAYS = 46;
+
+const PHASE_DEF = [
+  { label: "Hatching", start: 1, end: 6, color: "#5C8A3E" },
+  { label: "Grow-out", start: 6, end: 20, color: "#C8852A" },
+  { label: "Pre-pupae", start: 21, end: 25, color: "#4A7FA5" },
+  { label: "Pupae", start: 26, end: 35, color: "#7A5EA0" },
+  { label: "Fly stage", start: 36, end: 40, color: "#3A8A7A" },
+  { label: "Mating & eggs", start: 41, end: 46, color: "#A83228" },
+];
+
+function getPhase(d) {
+  return PHASE_DEF.find(p => d >= p.start && d <= p.end) || PHASE_DEF[0];
+}
+
+const TASK_DB = {
+  1: [
+    { id:"t1_1", tag:"setup", text:"Wet 1 kg BSC chicken feed with rice washing or coco water — stiff consistency, just drips when squeezed in palm" },
+    { id:"t1_2", tag:"setup", text:"Mash 2 over-ripened bananas into feed mixture until evenly distributed. Add soaked coffee grounds if available." },
+    { id:"t1_3", tag:"setup", text:"Spread substrate on hatching bin in a thin even layer (≤½ inch thick)" },
+    { id:"t1_4", tag:"setup", text:"Place pot holder at bin center — must be firm and stable" },
+    { id:"t1_5", tag:"setup", text:"Cut bond paper to pot-holder diameter, place on top of pot holder" },
+    { id:"t1_6", tag:"warn", text:"WARNING: Do NOT spray or wet the eggs at any point during hatching — water destroys egg casings" },
+    { id:"t1_7", tag:"setup", text:"Slowly distribute 10–100 g BSF eggs on bond paper. Handle gently — do NOT crush or break eggs." },
+    { id:"t1_8", tag:"setup", text:"Cover bin with fine aluminum screen wire mesh to protect from predators" },
+    { id:"t1_9", tag:"check", text:"Check hygrometer: humidity must be 70–80%, temperature 27–30°C" },
+    { id:"t1_10", tag:"setup", text:"Label bin with DOS (Date of Start) using masking tape and permanent marker" },
+    { id:"t1_11", tag:"setup", text:"SUBSTRATE PREP: Sort organic wastes — remove plastics, metals, glass, bones, seeds" },
+    { id:"t1_12", tag:"setup", text:"SUBSTRATE PREP: Add ~100 ml molasses per kg of food waste and mix thoroughly" },
+    { id:"t1_13", tag:"setup", text:"SUBSTRATE PREP: Seal in containers to ferment 3–7 days. Label each with content type, DOF (Date of Fermentation), time" },
+  ],
+  2: [
+    { id:"t2_1", tag:"warn", text:"DO NOT wet or spray eggs — water melts egg casings and kills neonates inside" },
+    { id:"t2_2", tag:"check", text:"Verify temperature 27–30°C and humidity 70–80% with hygrometer" },
+    { id:"t2_3", tag:"check", text:"Observe bin — no movement yet, this is normal. Eggs take ~100 hrs to hatch from laying." },
+    { id:"t2_4", tag:"log", text:"Record temperature, humidity, and observations in logbook" },
+  ],
+  3: [
+    { id:"t3_1", tag:"check", text:"Look for tiny crawling neonates (baby larvae) — they are very small and pale" },
+    { id:"t3_2", tag:"setup", text:"Gently turn over substrate once using garden fork to provide ventilation" },
+    { id:"t3_3", tag:"setup", text:"Replace screen cover after turning substrate" },
+    { id:"t3_4", tag:"warn", text:"If fungal growth appears on substrate, sprinkle soaked rice hulls or a thin layer of azolla over affected area" },
+    { id:"t3_5", tag:"check", text:"Check temperature and humidity — record in logbook" },
+  ],
+  4: [
+    { id:"t4_1", tag:"setup", text:"Remove pot holder and bond paper once all eggs have hatched (usually day 3–4)" },
+    { id:"t4_2", tag:"check", text:"Observe neonates crawling and burrowing into substrate — this is healthy feeding behavior" },
+    { id:"t4_3", tag:"setup", text:"Turn over substrate gently once for ventilation" },
+    { id:"t4_4", tag:"setup", text:"Return screen cover. Keep bin in a dark, cool location on rack." },
+    { id:"t4_5", tag:"log", text:"Record activity level and any observations in logbook" },
+  ],
+  5: [
+    { id:"t5_1", tag:"check", text:"Larvae should now be visible and actively feeding" },
+    { id:"t5_2", tag:"setup", text:"Turn over substrate once gently" },
+    { id:"t5_3", tag:"check", text:"Inspect for predator signs — ants, houseflies, lizards, rats. Secure screen cover." },
+    { id:"t5_4", tag:"check", text:"Check temperature and humidity. Record in logbook." },
+    { id:"t5_5", tag:"check", text:"SUBSTRATE: Check fermentation containers from Day 1 — fermented substrate is ready in 3–7 days. Assess smell and texture." },
+  ],
+  6: [
+    { id:"t6_1", tag:"check", text:"Assess larvae — should be ~1 cm, robust, and active. If undersized, wait one more day." },
+    { id:"t6_2", tag:"log", text:"Overturn substrate, take a 20–30 g sample, weigh, and record condition" },
+    { id:"t6_3", tag:"setup", text:"GROW-OUT: Spread fermented substrate on grow-out bins (≤1 inch thick, not too wet, not too dry)" },
+    { id:"t6_4", tag:"setup", text:"If substrate is too wet: add coco coir, bagasse, or bread crumbs. If too dry: mist with non-chlorinated water." },
+    { id:"t6_5", tag:"setup", text:"Weigh 20 g portions of 5-DOL larvae into small bowls (ratio: 20 g larvae per 1 kg substrate)" },
+    { id:"t6_6", tag:"setup", text:"Spread 5-DOL over substrate surface — let them crawl and find food independently" },
+    { id:"t6_7", tag:"setup", text:"Cover grow-out bins with aluminum screen mesh" },
+    { id:"t6_8", tag:"warn", text:"Ant protection: place petroleum-based liquid containers at each rack foot. Ensure racks do not touch walls or ceiling." },
+    { id:"t6_9", tag:"setup", text:"Label each grow-out bin: DOI (Date of Inoculation) and EDH (Estimated Date of Harvest = DOI + 15 days)" },
+    { id:"t6_10", tag:"check", text:"Arrange bins in FIFO order on racks (First In First Out). Use color-coded markers." },
+  ],
+};
+
+function getTasksForDay(d) {
+  if (TASK_DB[d]) return TASK_DB[d];
+  if (d >= 7 && d <= 11) return [
+    { id:`g${d}_1`, tag:"check", text:"Inspect all grow-out bins — assess larvae growth, color, and activity level" },
+    { id:`g${d}_2`, tag:"check", text:"Evaluate daily food requirement — add fermented substrate if larvae are consuming quickly" },
+    { id:`g${d}_3`, tag:"warn", text:"Do NOT overfeed — excess substrate causes rotting, bad smell, and overly wet frass" },
+    { id:`g${d}_4`, tag:"setup", text:"Adjust moisture: add coco coir or bagasse if too wet; mist lightly if too dry" },
+    { id:`g${d}_5`, tag:"check", text:"Verify temperature 27–30°C and humidity 70–80% in bins" },
+    { id:`g${d}_6`, tag:"check", text:"Check petroleum barrier at rack feet — top up if dry" },
+    { id:`g${d}_7`, tag:"log", text:"Record larvae color, activity, estimated size, and feed added in logbook" },
+  ];
+  if (d >= 12 && d <= 14) return [
+    { id:`p${d}_1`, tag:"warn", text:"WATCH: Larvae approaching pre-pupae stage — they will stop eating and begin crawling toward bin edges" },
+    { id:`p${d}_2`, tag:"check", text:"Observe shell color change: beige → light brown. This is normal and expected." },
+    { id:`p${d}_3`, tag:"setup", text:"Spread dry material (rice bran, coco coir, bagasse) around entire bin perimeter to slow escaping larvae" },
+    { id:`p${d}_4`, tag:"check", text:"Check temperature and humidity" },
+    { id:`p${d}_5`, tag:"log", text:"Record estimated % of population showing light brown color change in logbook" },
+  ];
+  if (d >= 15 && d <= 20) return [
+    { id:`pp${d}_1`, tag:"check", text:"Assess population — if 80%+ of larvae are light brown/brown: ready for collective harvest" },
+    { id:`pp${d}_2`, tag:"setup", text:"If not yet 80%, continue spreading dry barrier material around bin perimeter" },
+    { id:`pp${d}_3`, tag:"check", text:"Confirm: larvae no longer eating, minimal movement — this is normal pre-pupae hibernation" },
+    { id:`pp${d}_4`, tag:"log", text:"Record estimated % at pre-pupae stage. Note harvest readiness." },
+  ];
+  if (d >= 21 && d <= 25) return [
+    { id:`h${d}_1`, tag:"setup", text:"HARVEST: Separate pre-pupae from frass using 1/4-inch wire mesh sieve" },
+    { id:`h${d}_2`, tag:"log", text:"Weigh pre-pupae and record total weight" },
+    { id:`h${d}_3`, tag:"warn", text:"FIRST BATCH: Retain all pre-pupae to establish breeding colony — do not sell or feed out yet" },
+    { id:`h${d}_4`, tag:"setup", text:"Transfer frass to open area for air drying — maintain ~18% moisture content" },
+    { id:`h${d}_5`, tag:"setup", text:"Pack dried frass into 50 kg nylon sacks for storage or sale as organic fertilizer" },
+    { id:`h${d}_6`, tag:"setup", text:"Transfer pre-pupae to bins on rack — allow to mature to pupae stage" },
+    { id:`h${d}_7`, tag:"log", text:"Log frass weight harvested and any observations" },
+  ];
+  if (d >= 26 && d <= 35) return [
+    { id:`pu${d}_1`, tag:"check", text:"Sieve bin contents — pupae remain on top of sieve, remaining frass falls through" },
+    { id:`pu${d}_2`, tag:"setup", text:"Collect pupae and transfer to love cages with substrate attractant and waterer" },
+    { id:`pu${d}_3`, tag:"check", text:"Observe pupae color: light brown → dark brown/black means near-emergence" },
+    { id:`pu${d}_4`, tag:"warn", text:"Do NOT disturb pupae — they are in dormant hibernation and do not move" },
+    { id:`pu${d}_5`, tag:"log", text:"Record pupae weight and color status in logbook" },
+  ];
+  if (d >= 36 && d <= 40) return [
+    { id:`fl${d}_1`, tag:"warn", text:"DO NOT feed the flies — they have no mouth parts and cannot eat solid food" },
+    { id:`fl${d}_2`, tag:"setup", text:"Provide waterer with clean water beside bins. Mist cage interior with hand sprayer." },
+    { id:`fl${d}_3`, tag:"setup", text:"Place cage in well-lit, naturally sunlit area. Add LED lamp for nighttime mating encouragement." },
+    { id:`fl${d}_4`, tag:"setup", text:"Ensure cage is away from loud noise, strong winds, and rain. Provide potted green plants for natural cues." },
+    { id:`fl${d}_5`, tag:"check", text:"Temperature 27–30°C, humidity 70–80%. Monitor hygrometer." },
+    { id:`fl${d}_6`, tag:"check", text:"Watch for predators. Inspect cage edges and screen integrity." },
+    { id:`fl${d}_7`, tag:"log", text:"Record fly emergence progress and mating activity observed" },
+  ];
+  if (d >= 41 && d <= 46) return [
+    { id:`eg${d}_1`, tag:"warn", text:"Collect eggies DAILY (every 2 days maximum) — do not allow eggs to hatch inside the cage" },
+    { id:`eg${d}_2`, tag:"setup", text:"Use blade cutter to remove eggs from eggies. Transfer to collection bin." },
+    { id:`eg${d}_3`, tag:"log", text:"Weigh collected eggs and record in logbook — this is your next batch input" },
+    { id:`eg${d}_4`, tag:"setup", text:"Collect dead flies and feed to livestock or fish" },
+    { id:`eg${d}_5`, tag:"setup", text:"Replace attractants, refresh waterer, clean cage regularly for sanitation" },
+    { id:`eg${d}_6`, tag:"setup", text:"Prepare hatching bin for next batch using newly collected eggs" },
+    { id:`eg${d}_7`, tag:"log", text:"Confirm cycle completion — prepare materials for next batch start" },
+  ];
+  return [{ id:`rest${d}`, tag:"check", text:"Monitor bins, check temperature and humidity, record any observations in logbook" }];
+}
+
+const TIPS = {
+  1: { type:"warn", text:"Keep eggs completely dry during hatching. Do not spray or mist them — water destroys the egg casings and kills the neonates inside. Humidity in the room is fine; direct moisture is deadly." },
+  3: { type:"tip", text:"First substrate turning day. Be gentle — the neonates are tiny and delicate. Watch for fungal growth; azolla or dry rice hulls fix it quickly without disturbing the larvae." },
+  6: { type:"warn", text:"Transfer day. Critical ratio: 20 g larvae per 1 kg substrate. Never over-pack bins — larvae need air circulation. Ant protection at rack feet must be in place before transfer." },
+  12: { type:"warn", text:"Pre-pupae escape behavior begins around Day 12–14. The moment larvae start turning light brown and crawling toward edges, spread dry barriers immediately at the bin perimeter to prevent mass escape." },
+  21: { type:"tip", text:"First harvest! For this initial batch, keep all pre-pupae to build your breeding colony. Your first saleable product is the frass — dry it, bag it, and it's ready as organic fertilizer." },
+  36: { type:"tip", text:"Flies only need water and light — no food. Focus entirely on ventilation, consistent temperature, and predator control in the love cage. Good mating conditions = more eggs = bigger next batch." },
+  41: { type:"tip", text:"Egg collection phase. Weigh every collection and record it — this data tells you how productive your colony is. Each gram of quality BSF eggs can produce a full grow-out batch in 46 days." },
+  46: { type:"tip", text:"Cycle complete! You now have eggs for the next batch and an established breeding colony. Compare your frass yield and egg weight against this log to improve next cycle." },
+};
+
+function getTip(d) {
+  const keys = Object.keys(TIPS).map(Number).sort((a,b) => b-a);
+  const k = keys.find(k => d >= k);
+  return k ? TIPS[k] : null;
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+
+let state = {
+  batches: [],        // { id, name, startDate, eggs, color, checked:{}, weights:[], notes:"" }
+  activeBatch: null,  // id
+  viewDay: 1,
+};
+
+function save() {
+  try { localStorage.setItem("bsf_v2", JSON.stringify(state)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const s = localStorage.getItem("bsf_v2");
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+}
+
+function getBatch(id) {
+  return state.batches.find(b => b.id === id);
+}
+
+function getActiveBatch() {
+  return getBatch(state.activeBatch);
+}
+
+// ─── DATE UTILS ──────────────────────────────────────────────────────────────
+
+function formatDate(ds, opts) {
+  if (!ds) return "";
+  const d = new Date(ds + "T00:00:00");
+  return d.toLocaleDateString("en-PH", opts || { month:"short", day:"numeric", year:"numeric" });
+}
+
+function getDayDate(batch, d) {
+  if (!batch || !batch.startDate) return "";
+  const base = new Date(batch.startDate + "T00:00:00");
+  base.setDate(base.getDate() + (d - 1));
+  return base.toLocaleDateString("en-PH", { weekday:"short", month:"short", day:"numeric" });
+}
+
+function getTodayDay(batch) {
+  if (!batch || !batch.startDate) return 1;
+  const base = new Date(batch.startDate + "T00:00:00");
+  const now = new Date(); now.setHours(0,0,0,0);
+  const diff = Math.floor((now - base) / 86400000) + 1;
+  return Math.max(1, Math.min(TOTAL_DAYS, diff));
+}
+
+// ─── MODALS ──────────────────────────────────────────────────────────────────
+
+function openNewBatchModal() {
+  document.getElementById("nb-date").value = new Date().toISOString().split("T")[0];
+  document.getElementById("nb-name").value = "";
+  document.getElementById("nb-eggs").value = "";
+  document.getElementById("new-batch-modal").classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function createBatch() {
+  const name = document.getElementById("nb-name").value.trim() || "BSF Batch";
+  const date = document.getElementById("nb-date").value;
+  const eggs = document.getElementById("nb-eggs").value;
+  const color = document.querySelector('input[name="bcolor"]:checked')?.value || "dot-green";
+  if (!date) { alert("Please select a start date."); return; }
+  const id = "b_" + Date.now();
+  state.batches.push({ id, name, startDate: date, eggs: eggs || null, color, checked: {}, weights: [], notes: "" });
+  state.activeBatch = id;
+  state.viewDay = getTodayDay(getBatch(id));
+  save();
+  closeModal("new-batch-modal");
+  render();
+}
+
+function openWeightModal() {
+  const b = getActiveBatch();
+  if (!b) return;
+  document.getElementById("wl-day").value = state.viewDay;
+  document.getElementById("wl-weight").value = "";
+  document.getElementById("wl-note").value = "";
+  document.getElementById("weight-modal").classList.add("open");
+}
+
+function saveWeight() {
+  const b = getActiveBatch();
+  if (!b) return;
+  const day = parseInt(document.getElementById("wl-day").value);
+  const weight = parseFloat(document.getElementById("wl-weight").value);
+  const type = document.getElementById("wl-type").value;
+  const note = document.getElementById("wl-note").value.trim();
+  if (!weight || !day) { alert("Please fill in day and weight."); return; }
+  if (!b.weights) b.weights = [];
+  b.weights.push({ day, weight, type, note, ts: Date.now() });
+  b.weights.sort((a,b) => a.day - b.day);
+  save();
+  closeModal("weight-modal");
+  renderBatchScreen();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+
+function render() {
+  renderSidebar();
+  const b = getActiveBatch();
+  if (!b) {
+    document.getElementById("empty-screen").style.display = "flex";
+    document.getElementById("batch-screen").style.display = "none";
+  } else {
+    document.getElementById("empty-screen").style.display = "none";
+    document.getElementById("batch-screen").style.display = "flex";
+    renderBatchScreen();
+  }
+}
+
+function renderSidebar() {
+  const nav = document.getElementById("batch-list-nav");
+  if (!state.batches.length) {
+    nav.innerHTML = `<div style="font-size:0.75rem;color:rgba(245,240,232,0.3);padding:4px 0">No batches yet</div>`;
+    return;
+  }
+  nav.innerHTML = state.batches.map(b => {
+    const today = getTodayDay(b);
+    const active = b.id === state.activeBatch;
+    const pct = Math.round((today / TOTAL_DAYS) * 100);
+    return `<div class="batch-item ${active ? 'active' : ''}" onclick="selectBatch('${b.id}')">
+      <div class="batch-dot ${b.color}"></div>
+      <span class="batch-item-name">${esc(b.name)}</span>
+      <span class="batch-item-day">D${today}</span>
+    </div>`;
+  }).join("");
+}
+
+function renderBatchScreen() {
+  const b = getActiveBatch();
+  if (!b) return;
+  const today = getTodayDay(b);
+  const d = state.viewDay;
+  const phase = getPhase(d);
+  const tasks = getTasksForDay(d);
+  const checkedIds = (b.checked[d] || []);
+  const doneCount = checkedIds.length;
+  const pct = Math.round((d / TOTAL_DAYS) * 100);
+  const tip = getTip(d);
+
+  // Total tasks done across all days
+  let totalDone = 0, totalTasks = 0;
+  for (let dd = 1; dd <= TOTAL_DAYS; dd++) {
+    const t = getTasksForDay(dd);
+    totalTasks += t.length;
+    totalDone += (b.checked[dd] || []).length;
+  }
+
+  const screen = document.getElementById("batch-screen");
+  screen.innerHTML = `
+    <div class="main-header">
+      <div>
+        <h2 style="margin-bottom:4px">${esc(b.name)}</h2>
+        <div style="font-size:0.75rem;color:var(--text-muted)">
+          Started ${formatDate(b.startDate)} 
+          ${b.eggs ? `· ${b.eggs}g starting eggs` : ""}
+          · Day ${today} of ${TOTAL_DAYS}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="openWeightModal()">+ Log weight</button>
+        <button class="btn btn-secondary" onclick="exportLog()">Export log</button>
+        <button class="btn btn-danger" onclick="deleteBatch()">Delete</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="s-label">Today</div>
+          <div class="s-val">D${today}</div>
+          <div class="s-sub">${getDayDate(b, today)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Phase</div>
+          <div class="s-val" style="font-size:1.1rem;padding-top:4px">${phase.label}</div>
+          <div class="s-sub">Days ${phase.start}–${phase.end}</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Batch progress</div>
+          <div class="s-val">${pct}%</div>
+          <div class="prog-track" style="margin-top:6px"><div class="prog-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="stat-box">
+          <div class="s-label">Total tasks done</div>
+          <div class="s-val">${totalDone}<span style="font-size:1rem;color:var(--text-muted)">/${totalTasks}</span></div>
+          <div class="s-sub">${Math.round((totalDone/totalTasks)*100)}% complete</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab(this,'tab-daily')">Daily tasks</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-phases')">All phases</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-log')">Weight log</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-notes')">Notes</button>
+      </div>
+
+      <!-- DAILY TASKS TAB -->
+      <div class="tab-pane active" id="tab-daily">
+        <div class="day-nav-row">
+          <div class="day-num">D${d}</div>
+          <div class="day-info">
+            <div class="phase-name">${phase.label}</div>
+            <div class="day-date">${getDayDate(b, d)}</div>
+          </div>
+          <div class="nav-btns">
+            <button class="nav-btn" onclick="changeDay(-1)">← Prev</button>
+            <button class="nav-btn today-btn" onclick="goToday()">Today</button>
+            <button class="nav-btn" onclick="changeDay(1)">Next →</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem">
+          <div class="prog-track" style="flex:1"><div class="prog-fill" style="width:${tasks.length ? Math.round((doneCount/tasks.length)*100) : 0}%"></div></div>
+          <span style="font-size:0.78rem;font-weight:600;color:var(--text-muted);white-space:nowrap;font-family:'DM Mono',monospace">${doneCount}/${tasks.length} done</span>
+        </div>
+
+        <div class="card task-list" id="task-list-container">
+          ${tasks.map(t => {
+            const done = checkedIds.includes(t.id);
+            const tagHtml = t.tag === "warn" ? `<span class="task-tag tag-warn">warning</span>` :
+                            t.tag === "alert" ? `<span class="task-tag tag-alert">critical</span>` :
+                            t.tag === "log" ? `<span class="task-tag tag-info">log</span>` : "";
+            return `<div class="task-row ${done ? 'done' : ''}" id="row_${t.id}">
+              <input type="checkbox" class="task-check" id="chk_${t.id}" ${done ? 'checked' : ''} onchange="toggleTask('${t.id}', ${d}, this.checked)">
+              ${tagHtml}
+              <label class="task-text" for="chk_${t.id}">${t.text}</label>
+            </div>`;
+          }).join("")}
+        </div>
+
+        ${tip ? `<div class="alert-box ${tip.type === 'warn' ? 'warn' : 'tip'}">
+          <span style="font-size:1rem;flex-shrink:0">${tip.type === 'warn' ? '⚠' : '💡'}</span>
+          <p>${tip.text}</p>
+        </div>` : ""}
+      </div>
+
+      <!-- ALL PHASES TAB -->
+      <div class="tab-pane" id="tab-phases">
+        ${PHASE_DEF.map(ph => {
+          let pDone = 0, pTotal = 0;
+          for (let dd = ph.start; dd <= ph.end; dd++) {
+            const t = getTasksForDay(dd);
+            pTotal += t.length;
+            pDone += (b.checked[dd] || []).length;
+          }
+          const ppct = pTotal ? Math.round((pDone/pTotal)*100) : 0;
+          const inRange = today >= ph.start && today <= ph.end;
+          return `<div class="card" style="margin-bottom:10px;border-left:3px solid ${ph.color}">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:0.88rem">${ph.label}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Days ${ph.start}–${ph.end} ${inRange ? '· <strong style="color:'+ph.color+'">Active now</strong>' : ''}</div>
+              </div>
+              <div class="ring-wrap">
+                <svg width="48" height="48" viewBox="0 0 48 48">
+                  <circle class="ring-bg" cx="24" cy="24" r="20"/>
+                  <circle class="ring-fg" cx="24" cy="24" r="20" stroke="${ph.color}"
+                    stroke-dasharray="${2*Math.PI*20}"
+                    stroke-dashoffset="${2*Math.PI*20*(1-ppct/100)}"/>
+                </svg>
+                <div class="ring-text">${ppct}%</div>
+              </div>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${ppct}%;background:${ph.color}"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px">
+              <span style="font-size:0.7rem;color:var(--text-muted)">${pDone}/${pTotal} tasks done</span>
+              <button class="nav-btn" style="font-size:0.7rem;padding:3px 8px" onclick="jumpToDay(${ph.start})">Go to day ${ph.start} →</button>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <!-- WEIGHT LOG TAB -->
+      <div class="tab-pane" id="tab-log">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h3>Weight & harvest log</h3>
+          <button class="btn btn-secondary" onclick="openWeightModal()">+ Add entry</button>
+        </div>
+        ${!b.weights || !b.weights.length ? `
+          <div class="empty-state" style="padding:2rem">
+            <div class="empty-icon" style="font-size:2rem">⚖️</div>
+            <p>No weight entries yet. Log larva weights, frass harvests, and egg collections here.</p>
+          </div>` : `
+          <div class="card">
+            <div style="display:grid;grid-template-columns:50px 1fr 100px 80px;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:4px">
+              <span style="font-size:0.68rem;font-weight:600;text-transform:uppercase;color:var(--text-muted)">Day</span>
+              <span style="font-size:0.68rem;font-weight:600;text-transform:uppercase;color:var(--text-muted)">Type</span>
+              <span style="font-size:0.68rem;font-weight:600;text-transform:uppercase;color:var(--text-muted)">Weight (g)</span>
+              <span style="font-size:0.68rem;font-weight:600;text-transform:uppercase;color:var(--text-muted)"></span>
+            </div>
+            ${b.weights.map((w, i) => `
+              <div class="weight-entry">
+                <span class="mono" style="color:var(--text-muted)">D${w.day}</span>
+                <span>${typeLabel(w.type)}${w.note ? ` <span style="color:var(--text-muted);font-size:0.75rem">— ${esc(w.note)}</span>` : ""}</span>
+                <span class="mono" style="font-weight:500">${w.weight}g</span>
+                <button class="btn btn-danger" style="padding:2px 8px;font-size:0.7rem" onclick="deleteWeight(${i})">×</button>
+              </div>`).join("")}
+            <div style="padding-top:10px;border-top:1px solid var(--border);margin-top:4px;display:flex;justify-content:flex-end">
+              <span style="font-size:0.78rem;color:var(--text-muted)">Total frass: <strong>${b.weights.filter(w=>w.type==='frass').reduce((s,w)=>s+w.weight,0)}g</strong> &nbsp;|&nbsp; Total eggs collected: <strong>${b.weights.filter(w=>w.type==='eggs').reduce((s,w)=>s+w.weight,0)}g</strong></span>
+            </div>
+          </div>`}
+      </div>
+
+      <!-- NOTES TAB -->
+      <div class="tab-pane" id="tab-notes">
+        <div style="margin-bottom:8px"><h3>Batch notes & observations</h3></div>
+        <textarea id="notes-ta" style="width:100%;min-height:180px" placeholder="Record observations, problems encountered, temperature anomalies, batch performance notes...">${esc(b.notes || "")}</textarea>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <button class="btn btn-primary" onclick="saveNotes()">Save notes</button>
+          <span id="notes-saved-msg" style="font-size:0.78rem;color:var(--moss);display:none">Saved ✓</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ─── ACTIONS ─────────────────────────────────────────────────────────────────
+
+function selectBatch(id) {
+  state.activeBatch = id;
+  const b = getBatch(id);
+  state.viewDay = getTodayDay(b);
+  save();
+  render();
+}
+
+function changeDay(n) {
+  state.viewDay = Math.max(1, Math.min(TOTAL_DAYS, state.viewDay + n));
+  save();
+  renderBatchScreen();
+}
+
+function jumpToDay(d) {
+  state.viewDay = d;
+  save();
+  renderBatchScreen();
+  switchTabByName("tab-daily");
+}
+
+function goToday() {
+  const b = getActiveBatch();
+  if (!b) return;
+  state.viewDay = getTodayDay(b);
+  save();
+  renderBatchScreen();
+}
+
+function toggleTask(id, day, checked) {
+  const b = getActiveBatch();
+  if (!b) return;
+  if (!b.checked[day]) b.checked[day] = [];
+  if (checked) {
+    if (!b.checked[day].includes(id)) b.checked[day].push(id);
+  } else {
+    b.checked[day] = b.checked[day].filter(x => x !== id);
+  }
+  const row = document.getElementById("row_" + id);
+  if (row) row.className = "task-row" + (checked ? " done" : "");
+  const tasks = getTasksForDay(day);
+  const doneCount = b.checked[day].length;
+  const progEl = document.querySelector("#tab-daily .prog-fill");
+  if (progEl && tasks.length) progEl.style.width = Math.round((doneCount/tasks.length)*100) + "%";
+  const progText = document.querySelector("#tab-daily .prog-track + span");
+  if (progText) progText.textContent = `${doneCount}/${tasks.length} done`;
+  save();
+  renderSidebar();
+}
+
+function saveNotes() {
+  const b = getActiveBatch();
+  if (!b) return;
+  b.notes = document.getElementById("notes-ta").value;
+  save();
+  const msg = document.getElementById("notes-saved-msg");
+  if (msg) { msg.style.display = "inline"; setTimeout(() => msg.style.display = "none", 2000); }
+}
+
+function deleteWeight(i) {
+  const b = getActiveBatch();
+  if (!b || !confirm("Delete this entry?")) return;
+  b.weights.splice(i, 1);
+  save();
+  renderBatchScreen();
+  switchTabByName("tab-log");
+}
+
+function deleteBatch() {
+  const b = getActiveBatch();
+  if (!b || !confirm(`Delete batch "${b.name}"? This cannot be undone.`)) return;
+  state.batches = state.batches.filter(x => x.id !== b.id);
+  state.activeBatch = state.batches.length ? state.batches[0].id : null;
+  save();
+  render();
+}
+
+function switchTab(btn, tabId) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  const pane = document.getElementById(tabId);
+  if (pane) pane.classList.add("active");
+}
+
+function switchTabByName(tabId) {
+  const panes = document.querySelectorAll(".tab-pane");
+  const btns = document.querySelectorAll(".tab-btn");
+  const ids = ["tab-daily","tab-phases","tab-log","tab-notes"];
+  const i = ids.indexOf(tabId);
+  panes.forEach((p,j) => { p.classList.toggle("active", j===i); });
+  btns.forEach((b,j) => { b.classList.toggle("active", j===i); });
+}
+
+function exportLog() {
+  const b = getActiveBatch();
+  if (!b) return;
+  const lines = [
+    "BSF FARM LOG",
+    "=".repeat(50),
+    `Batch: ${b.name}`,
+    `Started: ${formatDate(b.startDate)}`,
+    `Starting eggs: ${b.eggs || "not recorded"}g`,
+    `Exported: ${new Date().toLocaleDateString()}`,
+    "",
+    "COMPLETED TASKS",
+    "-".repeat(50),
+  ];
+  for (let d = 1; d <= TOTAL_DAYS; d++) {
+    const ids = b.checked[d] || [];
+    if (ids.length) {
+      lines.push(`\nDay ${d} (${getDayDate(b, d)}):`);
+      const tasks = getTasksForDay(d);
+      ids.forEach(id => {
+        const t = tasks.find(x => x.id === id);
+        if (t) lines.push(`  ✓ ${t.text}`);
+      });
+    }
+  }
+  if (b.weights && b.weights.length) {
+    lines.push("", "WEIGHT LOG", "-".repeat(50));
+    b.weights.forEach(w => {
+      lines.push(`Day ${w.day} — ${typeLabel(w.type)}: ${w.weight}g${w.note ? " — " + w.note : ""}`);
+    });
+    const frassTotal = b.weights.filter(w=>w.type==="frass").reduce((s,w)=>s+w.weight,0);
+    const eggsTotal = b.weights.filter(w=>w.type==="eggs").reduce((s,w)=>s+w.weight,0);
+    lines.push(`\nTotal frass harvested: ${frassTotal}g`);
+    lines.push(`Total eggs collected: ${eggsTotal}g`);
+  }
+  if (b.notes) lines.push("", "NOTES", "-".repeat(50), b.notes);
+  const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `bsf-log-${b.name.replace(/\s+/g,"-")}.txt`;
+  a.click();
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function typeLabel(t) {
+  return {larvae:"Larvae sample",prepupae:"Pre-pupae",pupae:"Pupae",eggs:"Eggs collected",frass:"Frass harvested"}[t] || t;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+load();
+if (state.activeBatch && !getBatch(state.activeBatch)) state.activeBatch = state.batches[0]?.id || null;
+if (state.activeBatch) state.viewDay = getTodayDay(getActiveBatch());
+render();
+</script>
+</body>
+</html>
