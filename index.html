@@ -572,6 +572,20 @@ textarea { resize: vertical; min-height: 80px; }
 .ring-bg { fill: none; stroke: var(--sand); stroke-width: 3; }
 .ring-fg { fill: none; stroke: var(--moss); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.4s; }
 .ring-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--text-mid); }
+
+/* MATERIALS SECTION */
+.materials-block { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }
+.materials-toggle { width: 100%; background: var(--parchment); border: none; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-family: 'Instrument Sans', sans-serif; font-size: 0.78rem; font-weight: 600; color: var(--text-mid); letter-spacing: 0.02em; transition: background 0.15s; text-align: left; gap: 8px; }
+.materials-toggle:hover { background: var(--sand); }
+.materials-toggle .mat-label { flex: 1; }
+.materials-toggle .mat-count { font-size: 0.68rem; font-family: 'DM Mono', monospace; color: var(--text-muted); font-weight: 400; }
+.materials-toggle .mat-chevron { font-size: 0.7rem; color: var(--text-muted); transition: transform 0.2s; flex-shrink: 0; }
+.materials-toggle.open .mat-chevron { transform: rotate(180deg); }
+.materials-body { display: none; padding: 10px 14px 12px; background: var(--card-bg); border-top: 1px solid var(--border); }
+.materials-body.open { display: block; }
+.materials-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.materials-list li { font-size: 0.8rem; color: var(--text-mid); line-height: 1.45; padding: 3px 0 3px 20px; position: relative; }
+.materials-list li::before { content: '·'; position: absolute; left: 6px; color: var(--amber); font-weight: 700; font-size: 1rem; line-height: 1.2; }
 </style>
 </head>
 <body>
@@ -835,6 +849,138 @@ function getTip(d) {
   return k ? TIPS[k] : null;
 }
 
+// ─── MATERIALS DB ─────────────────────────────────────────────────────────────
+// Keyed by phase range label, mapped by day range
+
+const MATERIALS_DB = [
+  {
+    days: [1, 6],
+    label: "Hatching Setup (Days 1–6)",
+    items: [
+      "10 g or more of BSF eggs",
+      "1 rectangular bin/crate/basin (plastic, wooden, or metal — any size)",
+      "1 fine mesh aluminum screen cover with frame (to fit bin opening)",
+      "1 round or square metal pot holder, 6–8 inches diameter",
+      "1 bond paper cut to 6–8 inches diameter (same as pot holder)",
+      "1 kg BSC chicken feed (any brand)",
+      "Waste coffee grounds (optional)",
+      "2 pcs over-ripened bananas (or other very ripe fruit: mango, langka, papaya)",
+      "200–300 ml rice washing water or coco water (no chlorinated water)",
+      "1 hygrometer (for temperature and relative humidity monitoring)",
+      "1 pair rubber gloves",
+      "Masking tape, 1-inch width",
+      "Permanent marking pens (black, blue, red)",
+      "1 garden trowel",
+      "1 garden fork",
+      "2 record/logbooks",
+      "1 digital weighing scale",
+      "1 hand water sprayer (for misting)",
+      "1 kg dry substrates (coco coir, coco dust, fine bagasse, or rice bran)",
+    ]
+  },
+  {
+    days: [1, 6],
+    label: "Substrate Fermentation Prep (Days 1–6)",
+    items: [
+      "Individual container bins with airtight covers (10–20 liter plastic pails/drums)",
+      "Substantial organic wastes — kitchen/food leftovers, market wastes (blended, shredded, or chopped)",
+      "Optional: chicken/pig manure (dried), azolla (fresh), fish tailings, soya meal, coco meal",
+      "Optional: special meals — soya meal, coconut wastes, bread, expired food items",
+      "1 kg or 1 liter molasses (or Muscovado sugar as substitute)",
+      "Metal or wooden stirrer rod",
+      "Pentel/permanent marking pens",
+      "Masking tape, 1-inch width",
+      "Blender (for workshop/small volume) or shredder (for larger volume)",
+      "Knife and chopping board",
+      "Plastic containers or pails with tight lids",
+      "Logbooks",
+      "Metal or wooden racks",
+      "Rubber gloves",
+      "Digital weighing scale",
+    ]
+  },
+  {
+    days: [6, 20],
+    label: "Grow-Out Bins (Days 6–20)",
+    items: [
+      "10 pcs larger individual bins/crates (add as needed)",
+      "10 pcs smaller individual bins/crates (add as needed)",
+      "10 pcs fine mesh aluminum screen covers on frames (add as needed)",
+      "Prepared fermented substrates (whole, blended, or mixed)",
+      "6–10 pcs small measuring plastic bowls",
+      "Digital weighing scale",
+      "Hygrometer",
+      "Permanent marking pens",
+      "Masking tape, 1-inch width",
+      "Step ladder",
+      "1 modular rack with adjustable shelves (add shelves as needed)",
+      "Logbook",
+      "Rubber gloves",
+      "Petroleum-based liquid in containers (for rack feet ant protection)",
+    ]
+  },
+  {
+    days: [21, 25],
+    label: "Pre-Pupae Harvest (Days 21–25)",
+    items: [
+      "Sieve, 1/4-inch wire mesh (3ft × 4ft on wooden or aluminum frame, or commercial round sieve)",
+      "Strainer, 8-inch diameter (kitchen-type plastic or stainless steel)",
+      "Plastic, wooden, or metal bins/crates (rectangular or round)",
+      "5-gallon bins, drums, or pails with airtight covers",
+      "50 kg capacity nylon sacks",
+      "Rubber gloves",
+      "Digital weighing scale",
+      "Logbook",
+    ]
+  },
+  {
+    days: [26, 35],
+    label: "Pupae Stage (Days 26–35)",
+    items: [
+      "Sieve, 1/4-inch wire mesh",
+      "Love cages (for fly emergence and mating)",
+      "Substrate/attractant (very smelly organic material to attract flies to eggies)",
+      "Waterer",
+      "Racks or shelves (or dark cages if available)",
+      "Rubber gloves",
+      "Logbook",
+    ]
+  },
+  {
+    days: [36, 40],
+    label: "Fly Emergence & Mating Setup (Days 36–40)",
+    items: [
+      "Love cages",
+      "Eggies (made of wood, cardboard, popsicle sticks, or PVC conduit)",
+      "Waterer",
+      "Attractants (smelly organic materials to attract female flies to eggies)",
+      "Hand water sprayer (for misting)",
+      "Potted green plants or artificial green plants",
+      "Broom and dustpan",
+      "Hygrometer",
+      "LED lamps (for nighttime mating encouragement)",
+      "Rubber bands",
+    ]
+  },
+  {
+    days: [41, 46],
+    label: "Mating, Egg Laying & Collection (Days 41–46)",
+    items: [
+      "Love cages",
+      "Eggies",
+      "Blade cutter",
+      "Collection bin",
+      "Digital weighing scale",
+      "Logbook",
+      "Rubber gloves",
+    ]
+  },
+];
+
+function getMaterialsForDay(d) {
+  return MATERIALS_DB.filter(m => d >= m.days[0] && d <= m.days[1]);
+}
+
 // ─── STATE ───────────────────────────────────────────────────────────────────
 
 let state = {
@@ -1061,6 +1207,21 @@ function renderBatchScreen() {
           <div class="prog-track" style="flex:1"><div class="prog-fill" style="width:${tasks.length ? Math.round((doneCount/tasks.length)*100) : 0}%"></div></div>
           <span style="font-size:0.78rem;font-weight:600;color:var(--text-muted);white-space:nowrap;font-family:'DM Mono',monospace">${doneCount}/${tasks.length} done</span>
         </div>
+
+        ${getMaterialsForDay(d).map((m, mi) => `
+        <div class="materials-block">
+          <button class="materials-toggle" onclick="toggleMaterials(this)" type="button">
+            <span style="font-size:0.9rem">🧰</span>
+            <span class="mat-label">${m.label} — Materials &amp; Supplies</span>
+            <span class="mat-count">${m.items.length} items</span>
+            <span class="mat-chevron">▼</span>
+          </button>
+          <div class="materials-body">
+            <ul class="materials-list">
+              ${m.items.map(item => `<li>${esc(item)}</li>`).join("")}
+            </ul>
+          </div>
+        </div>`).join("")}
 
         <div class="card task-list" id="task-list-container">
           ${tasks.map(t => {
@@ -1302,6 +1463,12 @@ function exportLog() {
 }
 
 // ─── UTILS ───────────────────────────────────────────────────────────────────
+
+function toggleMaterials(btn) {
+  btn.classList.toggle("open");
+  const body = btn.nextElementSibling;
+  body.classList.toggle("open");
+}
 
 function esc(s) {
   return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
